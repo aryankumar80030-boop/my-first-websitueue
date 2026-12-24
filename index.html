@@ -239,9 +239,9 @@
       box-shadow: 0 2px 8px rgba(61, 155, 255, 0.35);
     }
     .spinner-ring {
-      width: 18px;
-      height: 18px;
-      border: 2.5px solid rgba(255, 255, 255, 0.4);
+      width: 20px;
+      height: 20px;
+      border: 2.5px solid rgba(255, 255, 255, 0.35);
       border-top-color: #ffffff;
       border-radius: 50%;
       animation: spin 0.7s linear infinite;
@@ -280,14 +280,14 @@
     .resend-row { text-align: right; font-size: 14.5px; color: #5c615f; font-variant-numeric: tabular-nums; }
     .resend-action { border: none; background: transparent; color: #117a54; font-size: 14.5px; font-weight: 600; cursor: pointer; padding: 0; }
 
-    /* Exact screenshot-style toast */
+    /* Exact success/error dark toast matching 33236.jpg & 33229_2.jpg */
     .center-toast {
       position: fixed;
       top: 50%;
       left: 50%;
       transform: translate3d(-50%, -50%, 0);
       width: 268px;
-      max-width: 84vw;
+      max-width: 86vw;
       min-height: 124px;
       background: rgba(24, 24, 26, 0.94);
       color: #ffffff;
@@ -330,8 +330,8 @@
 <body>
 
   <div id="centerToast" class="center-toast" role="alert" aria-live="assertive">
-    <div id="centerToastIcon" class="center-toast-icon">✕</div>
-    <p id="centerToastMsg" class="center-toast-msg">verification code is incorrect</p>
+    <div id="centerToastIcon" class="center-toast-icon">✓</div>
+    <p id="centerToastMsg" class="center-toast-msg">Send success</p>
   </div>
 
   <div id="loginScreen" class="screen">
@@ -549,6 +549,7 @@
     let resendTimer = null;
     let toastTimer = null;
     let isDragging = false;
+    let isVerifying = false;
     let dragStartX = 0;
 
     function syncPhoneInput(inputEl, counterEl) {
@@ -565,7 +566,7 @@
       return `${p.slice(0, 3)}****${p.slice(7)}`;
     }
 
-    function showToast(message, isSuccess = false, durationMs = 2200, callback = null) {
+    function showToast(message, isSuccess = false, durationMs = 2500, callback = null) {
       if (toastTimer) clearTimeout(toastTimer);
       centerToastIcon.textContent = isSuccess ? "✓" : "✕";
       centerToastMsg.textContent = message;
@@ -602,15 +603,17 @@
     const bgCtx = bgCanvas.getContext("2d");
     const pieceCtx = pieceCanvas.getContext("2d");
 
-    const PIECE_SIZE = 46;
-    const TAB_R = 9;
-    let targetX = 185;
-    let targetY = 66;
-    let pieceCurrentX = 16;
+    const PIECE_SIZE = 52;
+    const TAB_R = 10;
+    const START_X = 22;
+    let targetX = 198;
+    let targetY = 76;
+    let pieceCurrentX = START_X;
+    let pieceLocked = false;
 
     const CAPTCHA_IMAGES = [
-      "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=680&q=80",
       "https://images.unsplash.com/photo-1433086966358-54859d0ed716?auto=format&fit=crop&w=680&q=80",
+      "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=680&q=80",
       "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=680&q=80"
     ];
     let loadedImg = null;
@@ -618,11 +621,11 @@
     function drawJigsawPath(ctx, x, y, s, r) {
       ctx.beginPath();
       ctx.moveTo(x, y);
-      ctx.lineTo(x + s * 0.35, y);
-      ctx.arc(x + s * 0.5, y - r * 0.4, r, Math.PI * 0.85, Math.PI * 0.15, false);
+      ctx.lineTo(x + s * 0.34, y);
+      ctx.arc(x + s * 0.5, y - r * 0.35, r, Math.PI * 0.85, Math.PI * 0.15, false);
       ctx.lineTo(x + s, y);
-      ctx.lineTo(x + s, y + s * 0.35);
-      ctx.arc(x + s + r * 0.4, y + s * 0.5, r, Math.PI * 1.35, Math.PI * 0.65, false);
+      ctx.lineTo(x + s, y + s * 0.34);
+      ctx.arc(x + s + r * 0.35, y + s * 0.5, r, Math.PI * 1.35, Math.PI * 0.65, false);
       ctx.lineTo(x + s, y + s);
       ctx.lineTo(x, y + s);
       ctx.closePath();
@@ -661,20 +664,22 @@
       if (loadedImg) bgCtx.drawImage(loadedImg, 0, 0, w, h);
       else drawFallbackScenery(bgCtx, w, h);
 
-      bgCtx.strokeStyle = "rgba(255,255,255,0.18)";
+      bgCtx.strokeStyle = "rgba(255,255,255,0.16)";
       bgCtx.lineWidth = 1;
       for (let gx = 56; gx < w; gx += 56) { bgCtx.beginPath(); bgCtx.moveTo(gx, 0); bgCtx.lineTo(gx, h); bgCtx.stroke(); }
       for (let gy = 47; gy < h; gy += 47) { bgCtx.beginPath(); bgCtx.moveTo(0, gy); bgCtx.lineTo(w, gy); bgCtx.stroke(); }
 
+      // Slot on target
       bgCtx.save();
       drawJigsawPath(bgCtx, targetX, targetY, PIECE_SIZE, TAB_R);
-      bgCtx.fillStyle = "rgba(40, 46, 50, 0.58)";
+      bgCtx.fillStyle = "rgba(25, 29, 32, 0.56)";
       bgCtx.fill();
-      bgCtx.strokeStyle = "rgba(255, 255, 255, 0.85)";
-      bgCtx.lineWidth = 2;
+      bgCtx.strokeStyle = "rgba(255, 255, 255, 0.92)";
+      bgCtx.lineWidth = 2.2;
       bgCtx.stroke();
       bgCtx.restore();
 
+      // Movable puzzle piece
       pieceCtx.save();
       pieceCtx.translate(pieceCurrentX - targetX, 0);
       drawJigsawPath(pieceCtx, targetX, targetY, PIECE_SIZE, TAB_R);
@@ -683,7 +688,7 @@
       if (loadedImg) pieceCtx.drawImage(loadedImg, 0, 0, w, h);
       else drawFallbackScenery(pieceCtx, w, h);
       pieceCtx.restore();
-      pieceCtx.strokeStyle = "#ffffff";
+      pieceCtx.strokeStyle = pieceLocked ? "#22c55e" : "#ffffff";
       pieceCtx.lineWidth = 2.5;
       pieceCtx.shadowColor = "rgba(0,0,0,0.45)";
       pieceCtx.shadowBlur = 8;
@@ -692,9 +697,10 @@
     }
 
     function initCaptchaImage() {
-      targetX = 140 + Math.floor(Math.random() * 120);
-      targetY = 48 + Math.floor(Math.random() * 58);
-      pieceCurrentX = 12;
+      targetX = 165 + Math.floor(Math.random() * 95);
+      targetY = 66 + Math.floor(Math.random() * 34);
+      pieceCurrentX = START_X;
+      pieceLocked = false;
       const imgUrl = CAPTCHA_IMAGES[Math.floor(Math.random() * CAPTCHA_IMAGES.length)];
       const img = new Image();
       img.crossOrigin = "anonymous";
@@ -705,10 +711,13 @@
     }
 
     function resetSlider() {
+      isVerifying = false;
+      pieceLocked = false;
+      sliderThumb.disabled = false;
       sliderThumb.style.left = "0px";
       sliderThumb.innerHTML = "→";
       sliderLabel.textContent = "Slide to verify";
-      pieceCurrentX = 12;
+      pieceCurrentX = START_X;
       renderCaptcha();
     }
 
@@ -783,34 +792,50 @@
     closeCaptchaBtn.addEventListener("click", () => { captchaModal.classList.remove("open"); resetSlider(); });
 
     function onDragMove(clientX) {
-      if (!isDragging) return;
+      if (!isDragging || isVerifying) return;
       const maxTravel = Math.max(0, sliderTrack.clientWidth - sliderThumb.offsetWidth);
       const delta = Math.min(maxTravel, Math.max(0, clientX - dragStartX));
       sliderThumb.style.left = `${delta}px`;
       const ratio = maxTravel > 0 ? delta / maxTravel : 0;
-      pieceCurrentX = 12 + ratio * (bgCanvas.width - PIECE_SIZE - 24);
+      pieceCurrentX = START_X + ratio * (targetX - START_X);
       renderCaptcha();
     }
 
     function onDragEnd() {
-      if (!isDragging) return;
+      if (!isDragging || isVerifying) return;
       isDragging = false;
-      const maxTravel = Math.max(1, sliderTrack.clientWidth - sliderThumb.offsetWidth);
-      const currentLeft = parseFloat(sliderThumb.style.left) || 0;
-      if (Math.abs(pieceCurrentX - targetX) <= 22 || currentLeft >= maxTravel * 0.55) {
+      const diff = Math.abs(pieceCurrentX - targetX);
+      if (diff <= 10) {
+        // Exact match: lock piece on slot, show spinner, then open OTP + Send success
+        isVerifying = true;
+        pieceLocked = true;
+        pieceCurrentX = targetX;
+        renderCaptcha();
+        sliderThumb.disabled = true;
         sliderThumb.innerHTML = `<div class="spinner-ring"></div>`;
-        sliderLabel.textContent = "Slide Verify";
-        setTimeout(() => { resetSlider(); openOtpStep(); }, 550);
+        sliderLabel.textContent = "";
+        setTimeout(() => {
+          resetSlider();
+          openOtpStep();
+        }, 650);
       } else {
         resetSlider();
       }
     }
 
-    sliderThumb.addEventListener("mousedown", (e) => { isDragging = true; dragStartX = e.clientX - (parseFloat(sliderThumb.style.left) || 0); });
+    sliderThumb.addEventListener("mousedown", (e) => {
+      if (isVerifying) return;
+      isDragging = true;
+      dragStartX = e.clientX - (parseFloat(sliderThumb.style.left) || 0);
+    });
     window.addEventListener("mousemove", (e) => onDragMove(e.clientX));
     window.addEventListener("mouseup", onDragEnd);
 
-    sliderThumb.addEventListener("touchstart", (e) => { isDragging = true; dragStartX = e.touches[0].clientX - (parseFloat(sliderThumb.style.left) || 0); }, { passive: true });
+    sliderThumb.addEventListener("touchstart", (e) => {
+      if (isVerifying) return;
+      isDragging = true;
+      dragStartX = e.touches[0].clientX - (parseFloat(sliderThumb.style.left) || 0);
+    }, { passive: true });
     window.addEventListener("touchmove", (e) => { if (isDragging && e.touches[0]) onDragMove(e.touches[0].clientX); }, { passive: true });
     window.addEventListener("touchend", onDragEnd);
 
@@ -833,6 +858,7 @@
   </script>
 </body>
 </html>
+
 
 
 
